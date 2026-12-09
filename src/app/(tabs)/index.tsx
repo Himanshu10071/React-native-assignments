@@ -1,22 +1,23 @@
+import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import CategoryCard from '../components/CategoryCard';
-import { categories, type Category } from '../data/categories';
-import { showAlert } from '../showAlert';
-import { colors } from '../theme';
+import CategoryCard from '../../components/CategoryCard';
+import { categories, type Category } from '../../data/categories';
+import { colors } from '../../theme';
 
 export default function HomeScreen() {
+  const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
   const previewQuery = searchQuery.trim();
 
   function handleCategoryPress(category: Category) {
-    showAlert(category.name, 'You selected this category.');
+    router.push({ pathname: '/category/[id]', params: { id: category.id } });
   }
 
   return (
-    <SafeAreaView style={styles.screen}>
+    <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
       <StatusBar style="light" />
       <ScrollView keyboardShouldPersistTaps="handled" style={styles.scroll}>
         <View style={styles.hero}>
