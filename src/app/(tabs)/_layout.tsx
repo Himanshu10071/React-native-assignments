@@ -8,11 +8,11 @@ export default function TabLayout() {
       tintColor={colors.forest}
       disableTransparentOnScrollEdge
     >
-      <NativeTabs.Trigger name="index" disableAutomaticContentInsets>
+      <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Icon sf="house.fill" md="home" />
         <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="explore" disableAutomaticContentInsets>
+      <NativeTabs.Trigger name="explore">
         <NativeTabs.Trigger.Icon sf="safari.fill" md="explore" />
         <NativeTabs.Trigger.Label>Explore</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>

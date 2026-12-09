@@ -10,7 +10,9 @@ type ProductCardProps = {
 export default function ProductCard({ product, onAdd }: ProductCardProps) {
   return (
     <View style={styles.card}>
-      <Image source={productImages[product.image]} style={styles.image} />
+      <View style={styles.imageFrame}>
+        <Image source={productImages[product.image]} style={styles.image} />
+      </View>
       <View style={styles.body}>
         <Text accessibilityRole="header" numberOfLines={2} style={styles.name}>{product.name}</Text>
         <Text style={styles.quantity}>{product.quantity}</Text>
@@ -39,11 +41,12 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     overflow: 'hidden',
   },
-  image: {
+  imageFrame: {
     width: '100%',
     aspectRatio: 1,
     backgroundColor: colors.pressed,
   },
+  image: { width: '100%', height: '100%' },
   body: { flex: 1, paddingHorizontal: 10, paddingTop: 10, paddingBottom: 8 },
   name: { color: colors.ink, fontSize: 16, fontWeight: '800', lineHeight: 21 },
   quantity: { flexGrow: 1, color: colors.muted, fontSize: 13, marginTop: 4 },

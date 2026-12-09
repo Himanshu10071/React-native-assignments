@@ -15,7 +15,9 @@ export default function CategoryCard({ category, onPress }: CategoryCardProps) {
       onPress={() => onPress(category)}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
-      <Image source={categoryImages[category.image]} style={styles.image} />
+      <View style={styles.imageFrame}>
+        <Image source={categoryImages[category.image]} style={styles.image} />
+      </View>
       <View style={styles.label}>
         <Text style={styles.name}>{category.name}</Text>
       </View>
@@ -35,11 +37,12 @@ const styles = StyleSheet.create({
   pressed: {
     backgroundColor: colors.pressed,
   },
-  image: {
+  imageFrame: {
     width: '100%',
     aspectRatio: 1.22,
     backgroundColor: colors.pressed,
   },
+  image: { width: '100%', height: '100%' },
   label: {
     minHeight: 48,
     justifyContent: 'center',

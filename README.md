@@ -1,6 +1,6 @@
 # CampusStore
 
-CampusStore is an Expo app for browsing a fictional North Campus catalog. This first milestone builds the Home screen with a campus header, search input and a scrollable introduction.
+CampusStore is a mobile browsing app for a fictional North Campus shop, built in five React Native milestones from [the assignment brief](https://github.com/mrinal1224/React-Native-2028/blob/main/assignments/1.md). The catalog has four categories and eight sample products.
 
 ## Run locally
 
@@ -12,3 +12,89 @@ npm start
 ```
 
 Scan Expo's QR code on a phone or press `a` for a configured Android emulator. Run `npm run web` for the browser and `npm run typecheck` to check TypeScript.
+
+## Navigation
+
+Home and Explore are the two tabs. Home shows the search preview and category cards. Explore lists the same categories in a compact directory. Choosing a category on either tab pushes `/category/[id]` on the root Stack. Back returns to the originating tab.
+
+The detail route finds the category by ID and filters products by `categoryId`. A two-column `FlatList` displays the matching products and their count. ADD opens a placeholder alert naming the selected product.
+
+## Milestones
+
+| Tag | Behavior |
+| --- | --- |
+| `assignment-1` | Static Home with a text field and category introduction |
+| `assignment-2` | Controlled search, category cards, and category-selection alerts |
+| `assignment-3` | Home and Explore tabs, category navigation, and an invalid-ID view |
+| `assignment-4` | Filtered product cards using `ScrollView` and `map`, with ADD alerts |
+| `assignment-5` | Two-column `FlatList` with a count and a separate empty catalog view |
+
+## Project layout
+
+```text
+assets/
+  categories/                 Bundled category art
+  products/                   Bundled product art
+docs/
+  screenshots/                Expo web captures
+src/
+  app/
+    _layout.tsx               Root Stack
+    (tabs)/
+      _layout.tsx             Home and Explore tabs
+      _layout.web.tsx         Browser tab bar
+      index.tsx               Home
+      explore.tsx             Category directory
+    category/
+      [id].tsx                Dynamic category catalog
+  components/
+    CategoryCard.tsx
+    ProductCard.tsx
+  data/
+    categories.ts
+    products.ts
+  showAlert.ts                Native Alert
+  showAlert.web.ts            Browser alert
+  theme.ts
+```
+
+## TypeScript models
+
+```ts
+type Category = { id: string; name: string; image: string };
+type Product = {
+  id: string;
+  categoryId: string;
+  name: string;
+  price: number;
+  quantity: string;
+  image: string;
+};
+```
+
+The image strings are filenames mapped to bundled assets. Product prices are stored as numbers. The cards add the ₹ symbol when rendering.
+
+## Test scenarios
+
+| Action | Expected result |
+| --- | --- |
+| Open Home on a narrow screen and scroll | The campus header, search field, category cards, and tab controls remain usable. |
+| Enter `  notebooks  `, then enter only spaces | The preview says “Searching for: notebooks” for the first entry. Spaces keep Clear available and hide the preview. The category grid stays visible. |
+| Tap Clear | The field resets and both Clear and the preview disappear. |
+| Open all four categories from Home | Each route shows its own two products side by side and displays “2 products”. Back restores Home. |
+| Open a category from Explore | The detail screen opens on the root Stack. Back restores Explore. |
+| Tap ADD on each product | The alert names the selected product and says the cart is coming soon. |
+| Open `/category/999` | The detail screen displays “Category not found”. |
+| Temporarily set `categoryProducts` to an empty array in `[id].tsx` and open Stationery | The valid category still displays its title, “0 products”, and “No products yet”. Restore the original filter after checking. |
+
+## Screenshots
+
+Expo web at a phone-sized viewport.
+
+| Home | Stationery |
+| --- | --- |
+| ![Home with search and campus categories](docs/screenshots/home.png) | ![Stationery with two products and ADD buttons](docs/screenshots/catalog.png) |
+
+[Empty catalog with the temporary fixture](docs/screenshots/empty-catalog.png) · [Invalid category](docs/screenshots/invalid-category.png)
+
+The bundled category and product images are original AI-generated sample artwork. They use one studio contact sheet with sage, apricot, blue, and lilac backgrounds and unlabeled campus essentials.
