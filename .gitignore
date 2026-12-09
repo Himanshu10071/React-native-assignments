@@ -1,0 +1,5 @@
+node_modules/
+.expo/
+.campusstore-npm/
+dist/
+expo-env.d.ts
