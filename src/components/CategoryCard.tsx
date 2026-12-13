@@ -1,5 +1,5 @@
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { categoryImages, type Category } from '../data/categories';
+import type { Category } from '../types/category';
 import { colors } from '../theme';
 
 type CategoryCardProps = {
@@ -16,7 +16,7 @@ export default function CategoryCard({ category, onPress }: CategoryCardProps) {
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
       <View style={styles.imageFrame}>
-        <Image source={categoryImages[category.image]} style={styles.image} />
+        <Image source={{ uri: category.image }} style={styles.image} />
       </View>
       <View style={styles.label}>
         <Text style={styles.name}>{category.name}</Text>

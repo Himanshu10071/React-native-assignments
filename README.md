@@ -37,9 +37,13 @@ Local PostgreSQL checks passed for both roles. Each role could read the tables, 
 
 ## App navigation
 
-Home and Explore are the two tabs. Home shows the search preview and category cards. Explore lists the same categories in a compact directory. Choosing a category on either tab pushes `/category/[id]` on the root Stack. Back returns to the originating tab.
+Home and Explore fetch their categories from Supabase. Home keeps the search preview and category cards, and Explore presents a compact directory. Choosing a category on either tab pushes its generated ID to `/category/[id]` on the root Stack. Back returns to the originating tab.
 
-The detail route finds the category by ID and filters products by `categoryId`. A two-column `FlatList` displays the matching products and their count. ADD opens a placeholder alert naming the selected product.
+At Assignment 9, the detail route reads the category by its actual database ID, then uses the seeded category name to match the original local product group. New or renamed categories can open and show their current names. Their products become live in Assignment 10. ADD opens a placeholder alert naming the selected product.
+
+To run the live app, copy `.env.example` to `.env` and fill in `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_KEY` from the Supabase Connect panel. Use the publishable key and restart Expo after changing the file.
+
+Assignment 9 evidence includes the [hosted Home screen](docs/week3/a9-home.png), [controlled empty response](docs/week3/a9-empty.png), and [hosted browser demo](docs/week3/a9-demo.webm). Browser checks covered the hosted category read and navigation, plus a controlled rename, failed read, retry and empty response.
 
 ## Milestones
 

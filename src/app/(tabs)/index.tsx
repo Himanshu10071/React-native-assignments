@@ -4,12 +4,15 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import CategoryCard from '../../components/CategoryCard';
-import { categories, type Category } from '../../data/categories';
+import CatalogueNotice from '../../components/CatalogueNotice';
+import { useCategories } from '../../hooks/useCategories';
 import { colors } from '../../theme';
+import type { Category } from '../../types/category';
 
 export default function HomeScreen() {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
+  const { state, retry } = useCategories();
   const previewQuery = searchQuery.trim();
 
   function handleCategoryPress(category: Category) {
@@ -57,11 +60,19 @@ export default function HomeScreen() {
         <View style={[styles.content, styles.categories]}>
           <Text accessibilityRole="header" style={styles.heading}>Shop by Category</Text>
           <Text style={styles.intro}>Find the essentials for class, study breaks, and life in the halls.</Text>
-          <View style={styles.grid}>
-            {categories.map((category) => (
-              <CategoryCard key={category.id} category={category} onPress={handleCategoryPress} />
-            ))}
-          </View>
+          {state.status === 'loading' && <CatalogueNotice title="Loading categories" loading />}
+          {state.status === 'error' && (
+            <CatalogueNotice title="Couldn’t load categories" message={state.message} onRetry={retry} />
+          )}
+          {state.status === 'ready' && (state.categories.length === 0 ? (
+            <CatalogueNotice title="No categories yet" message="Check back when the campus catalog is updated." />
+          ) : (
+            <View style={styles.grid}>
+              {state.categories.map((category) => (
+                <CategoryCard key={category.id} category={category} onPress={handleCategoryPress} />
+              ))}
+            </View>
+          ))}
         </View>
       </ScrollView>
     </SafeAreaView>

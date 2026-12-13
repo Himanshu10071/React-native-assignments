@@ -1,17 +1,60 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { getSupabase } from '../../../utils/supabase';
+import CatalogueNotice from '../../components/CatalogueNotice';
 import ProductCard from '../../components/ProductCard';
 import { categories } from '../../data/categories';
 import { products, type Product } from '../../data/products';
 import { showAlert } from '../../showAlert';
 import { colors } from '../../theme';
+import { normalizeCategory, parseCategoryId, type Category } from '../../types/category';
+
+type CategoryState =
+  | { status: 'loading' }
+  | { status: 'error'; message: string }
+  | { status: 'ready'; category: Category | null };
 
 export default function CategoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const category = categories.find((item) => item.id === id);
-  const categoryProducts = products.filter((product) => product.categoryId === id);
+  return <CategoryDetails key={id} id={id} />;
+}
+
+function CategoryDetails({ id }: { id: string | undefined }) {
+  const categoryId = parseCategoryId(id);
+  const [state, setState] = useState<CategoryState>({ status: 'loading' });
+
+  useEffect(() => {
+    if (categoryId === null) return;
+    let active = true;
+
+    async function loadCategory(value: number) {
+      try {
+        const { data, error } = await getSupabase()
+          .from('category').select('id, name, image').eq('id', value).maybeSingle();
+
+        if (active) {
+          setState(error
+            ? { status: 'error', message: 'Check your connection, then reopen the category.' }
+            : { status: 'ready', category: data ? normalizeCategory(data) : null });
+        }
+      } catch (error) {
+        if (active) {
+          setState({ status: 'error', message: error instanceof Error ? error.message : 'Reopen the category to try again.' });
+        }
+      }
+    }
+
+    void loadCategory(categoryId);
+    return () => { active = false; };
+  }, [categoryId]);
+
+  const category = state.status === 'ready' ? state.category : null;
+  // Assignment 9 pairs the seeded names with the original local product groups.
+  const localCategory = categories.find((item) => item.name === category?.name);
+  const categoryProducts = products.filter((product) => product.categoryId === localCategory?.id);
 
   function handleAdd(product: Product) {
     showAlert(product.name, 'Cart is coming soon.');
@@ -21,7 +64,11 @@ export default function CategoryScreen() {
     <SafeAreaView style={styles.screen} edges={['left', 'right', 'bottom']}>
       <StatusBar style="light" />
       <Stack.Screen options={{ title: category?.name ?? 'Category' }} />
-      {category ? (
+      {categoryId !== null && state.status === 'loading' ? (
+        <View style={styles.content}><CatalogueNotice title="Loading category" loading /></View>
+      ) : state.status === 'error' ? (
+        <View style={styles.content}><CatalogueNotice title="Couldn’t load category" message={state.message} /></View>
+      ) : category ? (
         <FlatList
           data={categoryProducts}
           keyExtractor={(item) => item.id}

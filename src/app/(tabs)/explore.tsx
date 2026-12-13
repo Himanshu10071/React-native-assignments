@@ -2,11 +2,13 @@ import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { categories } from '../../data/categories';
+import CatalogueNotice from '../../components/CatalogueNotice';
+import { useCategories } from '../../hooks/useCategories';
 import { colors } from '../../theme';
 
 export default function ExploreScreen() {
   const router = useRouter();
+  const { state, retry } = useCategories();
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
@@ -14,18 +16,26 @@ export default function ExploreScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <Text accessibilityRole="header" style={styles.heading}>Explore</Text>
         <Text style={styles.intro}>Browse the North Campus category directory.</Text>
-        <View style={styles.directory}>
-          {categories.map((category) => (
-            <Pressable
-              key={category.id}
-              accessibilityRole="button"
-              onPress={() => router.push({ pathname: '/category/[id]', params: { id: category.id } })}
-              style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-            >
-              <Text style={styles.name}>{category.name}</Text>
-            </Pressable>
-          ))}
-        </View>
+        {state.status === 'loading' && <CatalogueNotice title="Loading categories" loading />}
+        {state.status === 'error' && (
+          <CatalogueNotice title="Couldn’t load categories" message={state.message} onRetry={retry} />
+        )}
+        {state.status === 'ready' && (state.categories.length === 0 ? (
+          <CatalogueNotice title="No categories yet" message="Check back when the campus catalog is updated." />
+        ) : (
+          <View style={styles.directory}>
+            {state.categories.map((category) => (
+              <Pressable
+                key={category.id}
+                accessibilityRole="button"
+                onPress={() => router.push({ pathname: '/category/[id]', params: { id: category.id } })}
+                style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+              >
+                <Text style={styles.name}>{category.name}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ))}
       </ScrollView>
     </SafeAreaView>
   );
