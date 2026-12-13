@@ -13,7 +13,13 @@ npm start
 
 Scan Expo's QR code on a phone or press `a` for a configured Android emulator. Run `npm run web` for the browser and `npm run typecheck` to check TypeScript.
 
-## Navigation
+## Week 3 database setup
+
+Use your own Supabase development project. Check that the Data API is enabled and the `public` schema is exposed. In SQL Editor, run [schema.sql](database/schema.sql) once. Then run [check-schema.sql](database/check-schema.sql) to verify RLS and the constraints with a transaction that rolls back its test rows.
+
+Each category can have many products. Every product has one required `category_id` pointing to a generated category ID. PostgreSQL prevents negative prices and protects a category from deletion while a product references it. RLS starts enabled on both tables. The public client receives read access in Assignment 8.
+
+## App navigation
 
 Home and Explore are the two tabs. Home shows the search preview and category cards. Explore lists the same categories in a compact directory. Choosing a category on either tab pushes `/category/[id]` on the root Stack. Back returns to the originating tab.
 
