@@ -19,6 +19,14 @@ Use your own Supabase development project. Check that the Data API is enabled an
 
 Each category can have many products. Every product has one required `category_id` pointing to a generated category ID. PostgreSQL prevents negative prices and protects a category from deletion while a product references it. RLS starts enabled on both tables. The public client receives read access in Assignment 8.
 
+### Seed and query the catalog
+
+1. In Supabase Table Editor, manually add a row to `category`. Use `Study Gear` for `name` and the [Study Gear sample image](https://raw.githubusercontent.com/Himanshu10071/React-native-assignments/assignment-5/assets/categories/dorm.jpg) URL for `image`. Leave `id` and `created_at` to the database defaults.
+2. Run [seed.sql](database/seed.sql) in SQL Editor. Its conflict handling skips existing rows, including the manually inserted category. Products find their category IDs by name, so seed order and gaps in IDs are safe.
+3. Run [queries.sql](database/queries.sql). It includes filtering, sorting, a join, a count that includes empty categories, and one targeted image update.
+
+The seed yields five categories and 15 products, three in every category. The partial-name example finds two bottles and eight products cost less than ₹100. The targeted update returns only Pocket Revision Pad. The original eight products keep their sample art and the expanded catalog reuses existing raster illustrations as temporary placeholders. All image URLs point to the immutable `assignment-5` tag.
+
 ## App navigation
 
 Home and Explore are the two tabs. Home shows the search preview and category cards. Explore lists the same categories in a compact directory. Choosing a category on either tab pushes `/category/[id]` on the root Stack. Back returns to the originating tab.
