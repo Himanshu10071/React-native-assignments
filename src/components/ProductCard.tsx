@@ -1,6 +1,6 @@
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { productImages, type Product } from '../data/products';
 import { colors } from '../theme';
+import type { Product } from '../types/product';
 
 type ProductCardProps = {
   product: Product;
@@ -11,7 +11,7 @@ export default function ProductCard({ product, onAdd }: ProductCardProps) {
   return (
     <View style={styles.card}>
       <View style={styles.imageFrame}>
-        <Image source={productImages[product.image]} style={styles.image} />
+        <Image source={{ uri: product.image }} style={styles.image} />
       </View>
       <View style={styles.body}>
         <Text accessibilityRole="header" numberOfLines={2} style={styles.name}>{product.name}</Text>

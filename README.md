@@ -1,6 +1,6 @@
 # CampusStore
 
-CampusStore is a mobile browsing app for a fictional North Campus shop, built in five React Native milestones from [the assignment brief](https://github.com/mrinal1224/React-Native-2028/blob/main/assignments/1.md). The catalog has four categories and eight sample products.
+CampusStore is a mobile browsing app for a fictional North Campus shop. It progresses from a local catalog in [Assignments 1–5](https://github.com/mrinal1224/React-Native-2028/blob/main/assignments/1.md) to a live, read-only Supabase catalog in [Assignments 6–10](https://github.com/mrinal1224/React-Native-2028/blob/main/assignments/2.md). The seed supplies five categories and 15 sample products.
 
 ## Run locally
 
@@ -33,13 +33,13 @@ Run [permissions.sql](database/permissions.sql) after seeding. The Data API make
 
 Import the [CampusStore Postman collection](docs/postman/CampusStore.postman_collection.json). Set the local values of `supabase_url` and `supabase_publishable_key` in Postman and run the requests in order. The list requests save the generated IDs and original product price. The guest PATCH sends that same price and should return PostgreSQL error `42501`. The final read should match the original price.
 
-Local PostgreSQL checks passed for both roles. Each role could read the tables, while insert, update and delete returned `42501`, and the selected price remained unchanged. Use the collection to verify the hosted Data API and capture redacted submission evidence.
+Local PostgreSQL checks passed for both roles. Each role could read the tables, while insert, update and delete returned `42501`, and the selected price remained unchanged. The hosted Postman collection also passed. See the [redacted results](docs/postman/hosted-verification.md).
 
 ## App navigation
 
 Home and Explore fetch their categories from Supabase. Home keeps the search preview and category cards, and Explore presents a compact directory. Choosing a category on either tab pushes its generated ID to `/category/[id]` on the root Stack. Back returns to the originating tab.
 
-At Assignment 9, the detail route reads the category by its actual database ID, then uses the seeded category name to match the original local product group. New or renamed categories can open and show their current names. Their products become live in Assignment 10. ADD opens a placeholder alert naming the selected product.
+The detail route requests the category and its matching products in parallel. It normalizes database IDs to strings, renders a two-column list, and reserves the last empty column when the count is odd. The header counts actual products. ADD opens a placeholder alert naming the selected product.
 
 To run the live app, copy `.env.example` to `.env` and fill in `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_KEY` from the Supabase Connect panel. Use the publishable key and restart Expo after changing the file.
 
@@ -54,15 +54,25 @@ Assignment 9 evidence includes the [hosted Home screen](docs/week3/a9-home.png),
 | `assignment-3` | Home and Explore tabs, category navigation, and an invalid-ID view |
 | `assignment-4` | Filtered product cards using `ScrollView` and `map`, with ADD alerts |
 | `assignment-5` | Two-column `FlatList` with a count and a separate empty catalog view |
+| `assignment-6` | PostgreSQL schema, generated IDs, constraints, and RLS |
+| `assignment-7` | Five categories, 15 products, and SQL exercises |
+| `assignment-8` | Read-only client grants, RLS read policies, and hosted API checks |
+| `assignment-9` | Live categories on Home and Explore, with intermediate local product groups |
+| `assignment-10` | Live product routes, complete state handling, and equal-width cards for odd counts |
 
 ## Project layout
 
 ```text
 assets/
-  categories/                 Bundled category art
-  products/                   Bundled product art
+  categories/                 Source category art for the hosted image URLs
+  products/                   Source product art for the hosted image URLs
+database/                     Schema, checks, seeds, queries and permissions
 docs/
-  screenshots/                Expo web captures
+  screenshots/                Assignments 1–5 captures
+  postman/                    Collection and redacted hosted results
+  week3/                      Assignments 6–10 evidence and demos
+utils/
+  supabase.ts                 Read-only app client configuration
 src/
   app/
     _layout.tsx               Root Stack
@@ -74,11 +84,14 @@ src/
     category/
       [id].tsx                Dynamic category catalog
   components/
+    CatalogueNotice.tsx
     CategoryCard.tsx
     ProductCard.tsx
-  data/
-    categories.ts
-    products.ts
+  hooks/
+    useCategories.ts
+  types/
+    category.ts
+    product.ts
   showAlert.ts                Native Alert
   showAlert.web.ts            Browser alert
   theme.ts
@@ -90,7 +103,7 @@ src/
 type Category = { id: string; name: string; image: string };
 type Product = {
   id: string;
-  categoryId: string;
+  category_id: string;
   name: string;
   price: number;
   quantity: string;
@@ -98,7 +111,7 @@ type Product = {
 };
 ```
 
-The image strings are filenames mapped to bundled assets. Product prices are stored as numbers. The cards add the ₹ symbol when rendering.
+Image strings are public HTTPS URLs. Image loading depends on the external host and network. The card still shows its label, quantity, price and ADD button if an image fails. Product prices are normalized to numbers and the cards add the ₹ symbol.
 
 ## Test scenarios
 
@@ -107,13 +120,27 @@ The image strings are filenames mapped to bundled assets. Product prices are sto
 | Open Home on a narrow screen and scroll | The campus header, search field, category cards, and tab controls remain usable. |
 | Enter `  notebooks  `, then enter only spaces | The preview says “Searching for: notebooks” for the first entry. Spaces keep Clear available and hide the preview. The category grid stays visible. |
 | Tap Clear | The field resets and both Clear and the preview disappear. |
-| Open all four categories from Home | Each route shows its own two products side by side and displays “2 products”. Back restores Home. |
+| Open the seeded categories from Home | Each route shows three products from its own category. The third card stays the same width as the first two, and Back restores Home. |
 | Open a category from Explore | The detail screen opens on the root Stack. Back restores Explore. |
 | Tap ADD on each product | The alert names the selected product and says the cart is coming soon. |
-| Open `/category/999` | The detail screen displays “Category not found”. |
-| Temporarily set `categoryProducts` to an empty array in `[id].tsx` and open Stationery | The valid category still displays its title, “0 products”, and “No products yet”. Restore the original filter after checking. |
+| Open `/category/2147483647` or a nonnumeric ID | The detail screen displays “Category not found”. |
+| Simulate a delayed or failed category request | Loading or a retryable error appears. It is separate from the product list and the empty view. |
+| Open a temporary category with no matching products, or simulate an empty product response | The valid category still displays its title, “0 products”, and “No products yet”. |
+| Edit a public category or insert a product from the dashboard, then remount the relevant screen | The change appears without modifying the app source. |
 
-## Screenshots
+## Week 3 submission evidence
+
+| Assignment | Two captures | Demo |
+| --- | --- | --- |
+| 6 | [Local PostgreSQL fields](docs/week3/a6-evidence-1.png) · [Constraints and RLS](docs/week3/a6-evidence-2.png) | [Schema and checks](docs/week3/a6-demo.webm) |
+| 7 | [Local SQL catalog counts](docs/week3/a7-evidence-1.png) · [Queries and targeted update](docs/week3/a7-evidence-2.png) | [Seed and SQL exercises](docs/week3/a7-demo.webm) |
+| 8 | [Hosted Newman results](docs/week3/a8-evidence-1.png) · [Local grants and policies](docs/week3/a8-evidence-2.png) | [Read-only API](docs/week3/a8-demo.webm) |
+| 9 | [Hosted Home](docs/week3/a9-home.png) · [Controlled empty directory response](docs/week3/a9-empty.png) | [Live categories](docs/week3/a9-demo.webm) |
+| 10 | [Hosted odd-count grid](docs/week3/a10-odd-grid.png) · [Controlled empty product response](docs/week3/a10-empty.png) | [Live products](docs/week3/a10-demo.webm) |
+
+For the hosted refresh test, the project owner temporarily renamed Study Gear to Study Gear (demo) and inserted CampusStore Demo Pencil. Reopening the app showed the renamed category and reopening its product list showed the pencil at ₹25 with a total of four products. The clean seed catalog contains three Study Gear products.
+
+## Assignments 1–5 screenshots
 
 Expo web at a phone-sized viewport.
 

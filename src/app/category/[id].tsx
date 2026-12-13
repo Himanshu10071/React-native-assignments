@@ -6,16 +6,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { getSupabase } from '../../../utils/supabase';
 import CatalogueNotice from '../../components/CatalogueNotice';
 import ProductCard from '../../components/ProductCard';
-import { categories } from '../../data/categories';
-import { products, type Product } from '../../data/products';
 import { showAlert } from '../../showAlert';
 import { colors } from '../../theme';
 import { normalizeCategory, parseCategoryId, type Category } from '../../types/category';
+import { normalizeProduct, type Product } from '../../types/product';
 
 type CategoryState =
   | { status: 'loading' }
   | { status: 'error'; message: string }
-  | { status: 'ready'; category: Category | null };
+  | { status: 'not-found' }
+  | { status: 'ready'; category: Category; products: Product[] };
 
 export default function CategoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -25,6 +25,7 @@ export default function CategoryScreen() {
 function CategoryDetails({ id }: { id: string | undefined }) {
   const categoryId = parseCategoryId(id);
   const [state, setState] = useState<CategoryState>({ status: 'loading' });
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (categoryId === null) return;
@@ -32,29 +33,47 @@ function CategoryDetails({ id }: { id: string | undefined }) {
 
     async function loadCategory(value: number) {
       try {
-        const { data, error } = await getSupabase()
-          .from('category').select('id, name, image').eq('id', value).maybeSingle();
+        const supabase = getSupabase();
+        const [categoryResult, productsResult] = await Promise.all([
+          supabase.from('category').select('id, name, image').eq('id', value).maybeSingle(),
+          supabase.from('products')
+            .select('id, category_id, name, image, quantity, price')
+            .eq('category_id', value)
+            .order('id'),
+        ]);
 
-        if (active) {
-          setState(error
-            ? { status: 'error', message: 'Check your connection, then reopen the category.' }
-            : { status: 'ready', category: data ? normalizeCategory(data) : null });
+        if (!active) return;
+
+        if (categoryResult.error || productsResult.error) {
+          setState({ status: 'error', message: 'Check your connection or the catalog’s read permissions, then try again.' });
+        } else if (!categoryResult.data) {
+          setState({ status: 'not-found' });
+        } else {
+          setState({
+            status: 'ready',
+            category: normalizeCategory(categoryResult.data),
+            products: productsResult.data.map(normalizeProduct),
+          });
         }
       } catch (error) {
         if (active) {
-          setState({ status: 'error', message: error instanceof Error ? error.message : 'Reopen the category to try again.' });
+          setState({ status: 'error', message: error instanceof Error ? error.message : 'Try again in a moment.' });
         }
       }
     }
 
     void loadCategory(categoryId);
     return () => { active = false; };
-  }, [categoryId]);
+  }, [categoryId, attempt]);
 
   const category = state.status === 'ready' ? state.category : null;
-  // Assignment 9 pairs the seeded names with the original local product groups.
-  const localCategory = categories.find((item) => item.name === category?.name);
-  const categoryProducts = products.filter((product) => product.categoryId === localCategory?.id);
+  const categoryProducts = state.status === 'ready' ? state.products : [];
+  const gridItems = categoryProducts.length % 2 === 0 ? categoryProducts : [...categoryProducts, null];
+
+  function retry() {
+    setState({ status: 'loading' });
+    setAttempt((previous) => previous + 1);
+  }
 
   function handleAdd(product: Product) {
     showAlert(product.name, 'Cart is coming soon.');
@@ -67,18 +86,20 @@ function CategoryDetails({ id }: { id: string | undefined }) {
       {categoryId !== null && state.status === 'loading' ? (
         <View style={styles.content}><CatalogueNotice title="Loading category" loading /></View>
       ) : state.status === 'error' ? (
-        <View style={styles.content}><CatalogueNotice title="Couldn’t load category" message={state.message} /></View>
+        <View style={styles.content}>
+          <CatalogueNotice title="Couldn’t load category" message={state.message} onRetry={retry} />
+        </View>
       ) : category ? (
         <FlatList
-          data={categoryProducts}
-          keyExtractor={(item) => item.id}
+          data={gridItems}
+          keyExtractor={(item) => item?.id ?? 'layout-spacer'}
           numColumns={2}
           columnWrapperStyle={styles.row}
           style={styles.list}
           contentContainerStyle={styles.content}
           renderItem={({ item }) => (
             <View style={styles.cell}>
-              <ProductCard product={item} onAdd={handleAdd} />
+              {item && <ProductCard product={item} onAdd={handleAdd} />}
           </View>
           )}
           ListHeaderComponent={
@@ -90,12 +111,7 @@ function CategoryDetails({ id }: { id: string | undefined }) {
             </View>
           }
           ListEmptyComponent={
-            <View style={styles.empty}>
-              <Text accessibilityRole="header" style={styles.emptyHeading}>No products yet</Text>
-              <Text style={styles.description}>
-                This category has no items right now. Explore another category to keep browsing.
-              </Text>
-            </View>
+            <CatalogueNotice title="No products yet" message="This category has no items right now. Explore another category to keep browsing." />
           }
         />
       ) : (
@@ -121,14 +137,6 @@ const styles = StyleSheet.create({
   heading: { color: colors.ink, fontSize: 32, fontWeight: '800', letterSpacing: -0.7 },
   description: { color: colors.muted, fontSize: 16, lineHeight: 23, marginTop: 7 },
   listHeader: { marginBottom: 18 },
-  row: { justifyContent: 'space-between', marginBottom: 12 },
-  cell: { width: '48%' },
-  empty: {
-    padding: 16,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  emptyHeading: { color: colors.ink, fontSize: 19, fontWeight: '800' },
+  row: { columnGap: 12, marginBottom: 12 },
+  cell: { flex: 1 },
 });
