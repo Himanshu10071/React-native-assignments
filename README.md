@@ -27,6 +27,14 @@ Each category can have many products. Every product has one required `category_i
 
 The seed yields five categories and 15 products, three in every category. The partial-name example finds two bottles and eight products cost less than ₹100. The targeted update returns only Pocket Revision Pad. The original eight products keep their sample art and the expanded catalog reuses existing raster illustrations as temporary placeholders. All image URLs point to the immutable `assignment-5` tag.
 
+### Verify read-only access
+
+Run [permissions.sql](database/permissions.sql) after seeding. The Data API makes an exposed schema reachable, table grants define which operations a role may perform, and RLS policies define which rows an allowed operation can see. Both client roles get `SELECT` on the catalog tables and the two read policies allow public catalog rows. They have no write grants.
+
+Import the [CampusStore Postman collection](docs/postman/CampusStore.postman_collection.json). Set the local values of `supabase_url` and `supabase_publishable_key` in Postman and run the requests in order. The list requests save the generated IDs and original product price. The guest PATCH sends that same price and should return PostgreSQL error `42501`. The final read should match the original price.
+
+Local PostgreSQL checks passed for both roles. Each role could read the tables, while insert, update and delete returned `42501`, and the selected price remained unchanged. Use the collection to verify the hosted Data API and capture redacted submission evidence.
+
 ## App navigation
 
 Home and Explore are the two tabs. Home shows the search preview and category cards. Explore lists the same categories in a compact directory. Choosing a category on either tab pushes `/category/[id]` on the root Stack. Back returns to the originating tab.
